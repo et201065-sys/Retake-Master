@@ -38,7 +38,7 @@
         .btn-install { background: #3b82f6; display: none; }
         .btn-install:hover { background: #2563eb; }
         
-        #menu, #game-over {
+        #menu {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             background: rgba(15, 23, 42, 0.95); padding: 40px; border-radius: 20px;
             text-align: center; pointer-events: auto; min-width: 320px;
@@ -602,7 +602,6 @@
             }
             
             document.getElementById('menu').classList.add('hidden');
-            document.getElementById('game-over').classList.add('hidden');
             document.getElementById('retake-popup').classList.remove('show');
             document.getElementById('hint').classList.remove('hidden');
             document.getElementById('speed-up-msg').classList.remove('flash');
@@ -753,13 +752,20 @@
             } else if (gameOverSequence) {
                 catchAnimationTimer += 0.016;
 
-                kabir.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(kabir.userData.rShoulder.rotation.x, Math.PI / 2.5, 0.1);
-                kabir.userData.rShoulder.rotation.z = THREE.MathUtils.lerp(kabir.userData.rShoulder.rotation.z, Math.PI / 6, 0.1);
-                kabir.userData.rElbow.rotation.x = THREE.MathUtils.lerp(kabir.userData.rElbow.rotation.x, 0, 0.1); // Straighten arm
+                // Phase 1: Reaching out slowly (0 to 2 seconds)
+                if (catchAnimationTimer <= 2.0) {
+                    // Kabir extends arm
+                    kabir.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(kabir.userData.rShoulder.rotation.x, Math.PI / 2.5, 0.04);
+                    kabir.userData.rShoulder.rotation.z = THREE.MathUtils.lerp(kabir.userData.rShoulder.rotation.z, Math.PI / 6, 0.04);
+                    kabir.userData.rElbow.rotation.x = THREE.MathUtils.lerp(kabir.userData.rElbow.rotation.x, 0, 0.04);
 
-                partha.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(partha.userData.rShoulder.rotation.x, Math.PI / 3, 0.1);
+                    // Partha reaches back/out
+                    partha.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(partha.userData.rShoulder.rotation.x, Math.PI / 2.5, 0.04);
+                    partha.userData.rElbow.rotation.x = THREE.MathUtils.lerp(partha.userData.rElbow.rotation.x, -Math.PI / 6, 0.04);
+                }
 
-                if (catchAnimationTimer > 1.0 && scriptTransferTimer === 0) {
+                // Phase 2: The exact moment of transfer
+                if (catchAnimationTimer > 2.0 && scriptTransferTimer === 0) {
                     scriptTransferTimer = 1; 
                     if(retakeScriptMesh) {
                         partha.userData.rHand.add(retakeScriptMesh);
@@ -768,14 +774,28 @@
                     }
                 }
 
+                // Phase 3: Post-transfer reaction (pulling back)
+                if (catchAnimationTimer > 2.0) {
+                    // Kabir lowers his arm after handing it over
+                    kabir.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(kabir.userData.rShoulder.rotation.x, 0, 0.05);
+                    kabir.userData.rElbow.rotation.x = THREE.MathUtils.lerp(kabir.userData.rElbow.rotation.x, -Math.PI / 4, 0.05);
+
+                    // Partha pulls the paper closer to his chest in despair
+                    partha.userData.rShoulder.rotation.x = THREE.MathUtils.lerp(partha.userData.rShoulder.rotation.x, Math.PI / 4, 0.05);
+                    partha.userData.rElbow.rotation.x = THREE.MathUtils.lerp(partha.userData.rElbow.rotation.x, -Math.PI / 2, 0.05);
+                    partha.userData.head.rotation.x = THREE.MathUtils.lerp(partha.userData.head.rotation.x, 0.5, 0.05);
+                }
+
+                // Camera swoops around slowly to show the interaction
                 const targetCamX = partha.position.x + 8;
                 const targetCamZ = partha.position.z + 8;
-                camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.03);
-                camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.03);
-                camera.position.y = THREE.MathUtils.lerp(camera.position.y, 4, 0.05);
-                camera.lookAt(partha.position.x, 1.5, partha.position.z);
+                camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, 0.02);
+                camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, 0.02);
+                camera.position.y = THREE.MathUtils.lerp(camera.position.y, 3.5, 0.03); // Lower angle for dramatic effect
+                camera.lookAt(partha.position.x, 1.2, partha.position.z);
 
-                if (catchAnimationTimer > 2.0 && !document.getElementById('retake-popup').classList.contains('show')) {
+                // Delay the popup significantly (shows at 4 seconds) so the animation plays out entirely
+                if (catchAnimationTimer > 4.0 && !document.getElementById('retake-popup').classList.contains('show')) {
                     document.getElementById('final-score').innerText = Math.floor(score);
                     document.getElementById('retake-popup').classList.add('show');
                 }
